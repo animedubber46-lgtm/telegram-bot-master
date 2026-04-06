@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from functools import wraps
 from telegram import Bot, Message, Update
 from telegram.ext import ContextTypes
+from telegram.error import BadRequest
 from config import OWNER_ID
 
 logger = logging.getLogger(__name__)
@@ -28,19 +29,35 @@ def build_deep_link(bot_username: str, payload: str) -> str:
     return f"https://t.me/{bot_username}?start={payload}"
 
 
+async def _send_with_fallback(send_fn, caption: str, **kwargs):
+    """
+    Try to send with Markdown formatting first.
+    If Telegram rejects the caption due to invalid entities,
+    retry with plain text so the media always gets delivered.
+    """
+    try:
+        await send_fn(caption=caption, parse_mode="Markdown", **kwargs)
+    except BadRequest as e:
+        if "parse" in str(e).lower() or "entities" in str(e).lower():
+            # Caption has unescaped Markdown — strip formatting and retry
+            logger.warning(f"Markdown parse error in caption, retrying as plain text: {e}")
+            await send_fn(caption=caption, parse_mode=None, **kwargs)
+        else:
+            raise
+
+
 async def send_media_by_type(bot: Bot, chat_id: int, file_id: str, file_type: str, caption: str = None):
     """Send media based on its type using stored file_id."""
     try:
         if file_type == "video":
-            await bot.send_video(chat_id, file_id, caption=caption, parse_mode="Markdown")
-        elif file_type == "document":
-            await bot.send_document(chat_id, file_id, caption=caption, parse_mode="Markdown")
+            await _send_with_fallback(bot.send_video, caption, chat_id=chat_id, video=file_id)
         elif file_type == "photo":
-            await bot.send_photo(chat_id, file_id, caption=caption, parse_mode="Markdown")
+            await _send_with_fallback(bot.send_photo, caption, chat_id=chat_id, photo=file_id)
         elif file_type == "audio":
-            await bot.send_audio(chat_id, file_id, caption=caption, parse_mode="Markdown")
+            await _send_with_fallback(bot.send_audio, caption, chat_id=chat_id, audio=file_id)
         else:
-            await bot.send_document(chat_id, file_id, caption=caption, parse_mode="Markdown")
+            # document is the safe fallback for any unrecognised type
+            await _send_with_fallback(bot.send_document, caption, chat_id=chat_id, document=file_id)
     except Exception as e:
         logger.error(f"Failed to send media to {chat_id}: {e}")
         raise
