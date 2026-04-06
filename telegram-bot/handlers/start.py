@@ -73,8 +73,8 @@ async def show_welcome(update: Update, context: ContextTypes.DEFAULT_TYPE, first
     )
 
     keyboard = InlineKeyboardMarkup([
-        [InlineKeyboardButton("📢 Updates Channel", url="https://t.me/your_channel")],
-        [InlineKeyboardButton("🆘 Support", url="https://t.me/your_support")],
+        [InlineKeyboardButton("📢 Updates Channel", url="https://t.me/+tU57Z7o0Az5mZThl")],
+        [InlineKeyboardButton("🆘 Support", url="https://t.me/Shivam_Animes")],
     ])
 
     try:
