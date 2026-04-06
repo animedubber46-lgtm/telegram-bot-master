@@ -98,22 +98,40 @@ async def handle_link_payload(update: Update, context: ContextTypes.DEFAULT_TYPE
 
     link_id = link["link_id"]
     episode_tag = link["episode_tag"]
+    is_owner = (user_id == OWNER_ID)
 
-    if await db.has_user_clicked_link(user_id, link_id):
-        await msg.reply_text(
-            f"❌ *Already Claimed!*\n\n"
-            f"You have already claimed *{episode_tag}* from this link.\n"
-            f"Each link can only be used once per user.\n\n"
-            f"📌 Look out for new episode links!",
-            parse_mode=ParseMode.MARKDOWN,
-        )
-        return
+    # Owner can always preview a link without consuming it
+    if not is_owner:
+        if await db.has_user_clicked_link(user_id, link_id):
+            await msg.reply_text(
+                f"❌ *Already Claimed!*\n\n"
+                f"You have already claimed *{episode_tag}* from this link.\n"
+                f"Each link can only be used once per user.\n\n"
+                f"📌 Look out for new episode links!",
+                parse_mode=ParseMode.MARKDOWN,
+            )
+            return
 
     anim_msg = await animate_loading(msg, context)
 
-    await db.log_click(user_id, link_id, episode_tag)
-    await db.increment_link_clicks(link_id)
-    await db.increment_episode_claims(episode_tag)
+    if not is_owner:
+        await db.log_click(user_id, link_id, episode_tag)
+        await db.increment_link_clicks(link_id)
+        await db.increment_episode_claims(episode_tag)
+    else:
+        # Owner preview — show a badge so it's clear this is a test
+        try:
+            await msg.reply_text(
+                f"🔍 *Owner Preview Mode*\n\n"
+                f"Link: `{link_id}`\n"
+                f"Episode: *{episode_tag}*\n"
+                f"Active: {'✅' if link.get('active') else '❌'}\n"
+                f"Has media: {'✅' if link.get('file_id') else '❌ (no media yet)'}\n\n"
+                f"_This preview is not logged and does not consume the link._",
+                parse_mode=ParseMode.MARKDOWN,
+            )
+        except Exception:
+            pass
 
     success_text = link.get("custom_message") or (
         f"✅ *Congratulations!*\n\n"

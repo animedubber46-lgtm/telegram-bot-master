@@ -334,15 +334,17 @@ async def media_upload_handler(update: Update, context: ContextTypes.DEFAULT_TYP
 
     await msg.reply_text(
         f"📁 *Media received!*\n\n"
-        f"Type: `{file_type}`\n"
-        f"File ID: `{file_id}`\n\n"
-        f"Now send me the *link ID* you want to attach this media to.\n"
+        f"Type: `{file_type}`\n\n"
+        f"Now send me the *link ID* to attach this media to.\n"
+        f"You can paste just the ID _or_ the full deep link:\n"
+        f"`HYbZeWNfYZvY`  _or_  `https://t.me/...?start=HYbZeWNfYZvY`\n\n"
         f"Or send /cancel to abort.",
         parse_mode=ParseMode.MARKDOWN,
     )
 
 
 async def text_state_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    import re
     user_id = update.effective_user.id
     if user_id != OWNER_ID:
         return
@@ -351,11 +353,17 @@ async def text_state_handler(update: Update, context: ContextTypes.DEFAULT_TYPE)
     if not pending:
         return
 
-    link_id = update.message.text.strip()
+    raw = update.message.text.strip()
+
+    # Accept full deep-link URLs — extract just the payload after ?start=
+    url_match = re.search(r'[?&]start=([A-Za-z0-9_-]+)', raw)
+    link_id = url_match.group(1) if url_match else raw
+
     link = await db.get_link(link_id)
     if not link:
         await update.message.reply_text(
-            f"❌ Link `{link_id}` not found. Try again or /cancel.",
+            f"❌ Link `{link_id}` not found. Try again or /cancel.\n\n"
+            f"_You can send just the ID (e.g. `HYbZeWNfYZvY`) or paste the full link._",
             parse_mode=ParseMode.MARKDOWN,
         )
         return
