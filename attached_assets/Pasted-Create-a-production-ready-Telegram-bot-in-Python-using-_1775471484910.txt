@@ -1,0 +1,276 @@
+Create a **production-ready Telegram bot** in **Python** using **Pyrogram** that tracks users who start the bot, generates unique episode delivery links, counts clicks per link, restricts each user to clicking a specific link only once, supports large video files up to **2GB**, stores all data in **MongoDB**, and is fully deployable on **Railway**.
+
+### Main goal
+
+The bot should work like an **episode/link access manager** for anime or video delivery. The owner can create multiple links, attach each link to a specific episode or message campaign, and track which users clicked which episode link. When a user starts the bot, the bot should show an attractive animated text welcome flow, then send the configured message with buttons.
+
+### Tech stack
+
+* Python 3.11+
+* Pyrogram
+* MongoDB with motor or pymongo
+* FFmpeg optional only if needed
+* Railway deployment ready
+* Use environment variables:
+
+  * `API_ID`
+  * `API_HASH`
+  * `BOT_TOKEN`
+  * `OWNER_ID`
+  * `MONGO_URI`
+
+### Core features
+
+#### 1. Start tracking
+
+* When any user presses `/start`, save them in database if they are new.
+* Maintain total users count.
+* Save:
+
+  * user_id
+  * first_name
+  * username
+  * join/start time
+  * link clicked history
+  * episodes received
+* Owner can view:
+
+  * total users
+  * daily new users
+  * active users
+  * total clicks per link
+  * clicks per episode
+
+#### 2. Animated welcome/start flow
+
+* After `/start`, show a stylish animated text effect by editing the same message multiple times, for example:
+
+  * `⚡ Starting Bot...`
+  * `⚡ Loading Features...`
+  * `⚡ Checking Access...`
+  * `✅ Welcome to the Episode Bot`
+* After animation completes, send the main welcome message with inline buttons.
+
+#### 3. Owner-set custom messages
+
+* Owner can set a custom message from admin panel or command.
+* Example:
+
+  * “You have solved shortener, you got your episode.”
+  * “Click below to receive Episode 10.”
+* Owner can create many different custom messages and assign each one to different generated links.
+
+#### 4. Multi-link generation system
+
+* Owner can generate unlimited links.
+* Each generated link must be tagged with:
+
+  * episode name or number
+  * campaign name
+  * custom success message
+  * optional button text
+  * linked media/file ID
+* Example:
+
+  * Link A → Episode 10 Hindi Dub
+  * Link B → Episode 11 Hindi Dub
+  * Link C → Special Movie
+* Each link should have its own click count and analytics.
+
+#### 5. One-user one-click per link
+
+* One user can click a specific link only once.
+* If same user clicks same link again:
+
+  * show message like `❌ You already claimed this episode from this link.`
+* But the same user can still click other episode links if allowed.
+* Save click logs with:
+
+  * user_id
+  * link_id
+  * timestamp
+  * episode tag
+
+#### 6. Episode tagging and analytics
+
+* Owner can attach/tag each link to an episode.
+* Bot should record:
+
+  * which link belongs to which episode
+  * how many users claimed each episode
+  * how many unique clicks each episode got
+* Owner can view reports like:
+
+  * Episode 9 → 132 clicks
+  * Episode 10 → 98 clicks
+  * Movie Special → 44 clicks
+
+#### 7. Broadcast by episode
+
+* Owner can broadcast messages to:
+
+  * all users
+  * users who clicked a specific episode
+  * users who claimed through a specific link
+* Example:
+
+  * broadcast to all users who claimed Episode 10
+  * announce Episode 11 release
+* Broadcast must support:
+
+  * text
+  * photo
+  * video
+  * document
+* Show broadcast progress and final success/failed count.
+
+#### 8. Video handling up to 2GB
+
+* Bot must support sending/storing/forwarding media up to 2GB.
+* Owner can upload episode video/document once and bot stores file_id in MongoDB.
+* Bot reuses Telegram `file_id` instead of re-uploading every time.
+* Support:
+
+  * video
+  * document
+  * photo
+  * caption
+* Episode delivery should be fast using saved `file_id`.
+
+#### 9. Admin panel
+
+Create owner-only admin commands and inline admin menu.
+
+Commands:
+
+* `/start`
+* `/panel` → open admin panel
+* `/stats` → total users, episode clicks, link clicks
+* `/genlink` → create a new tagged link
+* `/setmsg` → set custom message for a link
+* `/setepisode` → assign episode tag
+* `/broadcast` → broadcast to all or selected episode users
+* `/links` → list all generated links
+* `/episodes` → show all episode stats
+* `/delink` → delete a link
+* `/ban` and `/unban`
+* `/users` → export user list if needed
+
+#### 10. Main user flow
+
+* User clicks bot start link with payload.
+* Bot checks payload/link ID.
+* Bot verifies whether user already claimed that link.
+* If not claimed:
+
+  * save click
+  * increase analytics
+  * send animated loading text
+  * send success message
+  * send episode media or button
+* If already claimed:
+
+  * send already-used warning
+#### 10. Whenever a new user starts the bot:
+
+Send notification to owner:
+👤 Name
+🆔 User ID
+🔗 Username
+⏰ Join time
+Phone Number of user
+
+#### 11. Database design
+
+Use MongoDB collections such as:
+
+* `users`
+* `links`
+* `episodes`
+* `click_logs`
+* `broadcast_logs`
+* `settings`
+
+Suggested fields:
+
+* users: user_id, name, username, joined_at, banned, claimed_links, claimed_episodes
+* links: link_id, episode_tag, custom_message, file_id, clicks, created_at, created_by, active
+* episodes: episode_tag, total_claims, file_id, caption, created_at
+* click_logs: user_id, link_id, episode_tag, clicked_at
+* settings: welcome_text, animation_frames, force_sub, owner settings
+
+#### 12. Attractive UI
+
+* Use stylish messages with emojis
+* Nice inline keyboard layout
+* Clean captions
+* Show animated text before sending final episode
+* Make bot feel premium and professional
+
+#### 13. Security and control
+
+* Only owner can access admin panel
+* Validate all payload links
+* Prevent duplicate claim abuse
+* Handle invalid/deleted links properly
+* Handle banned users
+* Graceful error handling with logs
+
+#### 14. Railway deployment support
+
+Project must be fully ready for Railway deployment with:
+
+* `requirements.txt`
+* `Procfile` if needed
+* `runtime.txt` optional
+* `.env.example`
+* clear startup entrypoint
+* no unnecessary local-only dependencies
+
+#### 15. Project structure
+
+Generate complete code in organized files:
+
+* `bot.py`
+* `config.py`
+* `database.py`
+* `handlers/start.py`
+* `handlers/admin.py`
+* `handlers/broadcast.py`
+* `handlers/links.py`
+* `handlers/stats.py`
+* `utils/animations.py`
+* `utils/helpers.py`
+* `requirements.txt`
+* `.env.example`
+* `README.md`
+
+### Extra requirements
+
+* Use async code
+* Use readable modular structure
+* Add comments
+* Add proper error handling
+* Add logging
+* Make it stable and beginner-friendly
+* Code should be complete, not partial
+* Do not leave placeholder logic
+* Include sample welcome animation frames
+* Include sample admin panel buttons
+* Include example of deep-link generation using `/start <payload>`
+
+### Example bot behavior
+
+1. Owner uploads Episode 10 video.
+2. Owner creates a link tagged `Episode 10 Hindi Dub`.
+3. Bot generates deep link.
+4. User opens deep link and starts bot.
+5. Bot shows animated loading text.
+6. Bot sends:
+   “✅ You have solved shortener, you got your episode.”
+7. Bot delivers the tagged episode.
+8. Bot logs that the user claimed Episode 10 from that link.
+9. Same user cannot use same link again.
+10. Owner later broadcasts Episode 11 only to users who claimed Episode 10.
+
+Now generate the **full working bot code** with all files, MongoDB integration, Railway deployment files, admin commands, deep-link tracking, episode tagging, one-click-per-user-per-link protection, animated welcome text, and 2GB media handling.
